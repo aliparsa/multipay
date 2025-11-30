@@ -4,11 +4,12 @@ namespace Shetabit\Multipay\Drivers\Asanpardakht;
 
 use GuzzleHttp\Client;
 use Shetabit\Multipay\Abstracts\Driver;
-use Shetabit\Multipay\Exceptions\PurchaseFailedException;
 use Shetabit\Multipay\Contracts\ReceiptInterface;
+use Shetabit\Multipay\Exceptions\PurchaseFailedException;
 use Shetabit\Multipay\Invoice;
 use Shetabit\Multipay\Receipt;
 use Shetabit\Multipay\RedirectionForm;
+use Shetabit\Multipay\Request;
 
 class Asanpardakht extends Driver
 {
@@ -37,7 +38,6 @@ class Asanpardakht extends Driver
 
     /**
      * PayGateTransactionId
-     *
      */
     protected $payGateTransactionId;
 
@@ -57,7 +57,7 @@ class Asanpardakht extends Driver
     public function __construct(Invoice $invoice, $settings)
     {
         $this->invoice($invoice);
-        $this->settings = (object)$settings;
+        $this->settings = (object) $settings;
     }
 
     /**
@@ -92,7 +92,7 @@ class Asanpardakht extends Driver
             'RefID' => $this->invoice->getTransactionId()
         ];
 
-        //set mobileap for get user cards
+        // set mobileap for get user cards
         if (!empty($this->invoice->getDetails()['mobile'])) {
             $data['mobileap'] = $this->invoice->getDetails()['mobile'];
         }
@@ -117,14 +117,14 @@ class Asanpardakht extends Driver
 
         $this->payGateTransactionId = $result['content']['payGateTranID'];
 
-        //step1: verify
+        // step1: verify
         $verify_result = $this->verifyTransaction();
 
         if (!isset($verify_result['status_code']) || $verify_result['status_code'] != 200) {
             $this->purchaseFailed($verify_result['status_code']);
         }
 
-        //step2: settlement
+        // step2: settlement
         $this->settlement();
 
         $receipt = $this->createReceipt($this->payGateTransactionId);
@@ -190,7 +190,7 @@ class Asanpardakht extends Driver
             'serviceTypeId' => 1,
             'merchantConfigurationId' => $this->settings->merchantConfigID,
             'localInvoiceId' => $this->invoice->getUuid(),
-            'amountInRials' => $this->invoice->getAmount() * ($this->settings->currency == 'T' ? 10 : 1), // convert to rial
+            'amountInRials' => $this->invoice->getAmount() * ($this->settings->currency == 'T' ? 10 : 1),  // convert to rial
             'localDate' => $this->getTime()['content'],
             'callbackURL' => $this->settings->callbackUrl . $query,
             'paymentId' => "0",
@@ -204,8 +204,8 @@ class Asanpardakht extends Driver
     public function reverse(): array
     {
         return $this->callApi('POST', self::ReverseURL, [
-            'merchantConfigurationId' => (int)$this->settings->merchantConfigID,
-            'payGateTranId' => (int)$this->invoice->getUuid()
+            'merchantConfigurationId' => (int) $this->settings->merchantConfigID,
+            'payGateTranId' => (int) $this->invoice->getUuid()
         ]);
     }
 
@@ -215,8 +215,8 @@ class Asanpardakht extends Driver
     public function cancel(): array
     {
         return $this->callApi('POST', self::CancelURL, [
-            'merchantConfigurationId' => (int)$this->settings->merchantConfigID,
-            'payGateTranId' => (int)$this->payGateTransactionId
+            'merchantConfigurationId' => (int) $this->settings->merchantConfigID,
+            'payGateTranId' => (int) $this->payGateTransactionId
         ]);
     }
 
@@ -226,8 +226,8 @@ class Asanpardakht extends Driver
     public function verifyTransaction(): array
     {
         return $this->callApi('POST', self::VerifyURL, [
-            'merchantConfigurationId' => (int)$this->settings->merchantConfigID,
-            'payGateTranId' => (int)$this->payGateTransactionId
+            'merchantConfigurationId' => (int) $this->settings->merchantConfigID,
+            'payGateTranId' => (int) $this->payGateTransactionId
         ]);
     }
 
@@ -237,8 +237,8 @@ class Asanpardakht extends Driver
     public function settlement(): array
     {
         return $this->callApi('POST', self::SettlementURL, [
-            'merchantConfigurationId' => (int)$this->settings->merchantConfigID,
-            'payGateTranId' => (int)$this->payGateTransactionId
+            'merchantConfigurationId' => (int) $this->settings->merchantConfigID,
+            'payGateTranId' => (int) $this->payGateTransactionId
         ]);
     }
 
@@ -255,7 +255,7 @@ class Asanpardakht extends Driver
      */
     public function transactionResult(): array
     {
-        return $this->callApi('GET', self::TranResultURL . '?merchantConfigurationId=' . $this->settings->merchantConfigID . '&localInvoiceId=' . $this->invoice->getTransactionId(), []);
+        return $this->callApi('GET', self::TranResultURL . '?merchantConfigurationId=' . $this->settings->merchantConfigID . '&localInvoiceId=' . Request::input('invoice'), []);
     }
 
     /**
